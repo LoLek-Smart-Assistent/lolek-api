@@ -1,0 +1,43 @@
+name: LoLek API tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8
+        ports:
+          - 27018:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run integration tests
+        shell: bash
+        run: |
+          mkdir -p test-results
+          {
+            printf 'commit=%s\nrun_id=%s\nrun_attempt=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf 'started_at=%s\n' "$(date -u +%FT%TZ)"
+            node --version
+          } > test-results/run.txt
+          status=0
+          npm test 2>&1 | tee test-results/test.log || status=$?
+          printf 'finished_at=%s\nexit_code=%s\n' "$(date -u +%FT%TZ)" "$status" >> test-results/run.txt
+          exit "$status"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lolek-api-test-results-${{ github.run_attempt }}
+          path: test-results/

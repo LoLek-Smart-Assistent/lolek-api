@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node dist/bin/www.js",
     "build": "tsc",
+    "test": "npm run build && node --test \"test/*.test.cjs\"",
     "dev": "ts-node-dev --respawn --transpile-only src/bin/www.ts",
     "download:champion-images": "ts-node src/bin/downloadChampionImages.ts",
     "download:item-images": "ts-node src/bin/downloadItemImages.ts",
